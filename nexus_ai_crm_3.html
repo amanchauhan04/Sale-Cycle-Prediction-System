@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS AI — CRM Sales Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════════════════ */
+:root {
+  --bg:        #0B0F1A;
+  --surface:   #111827;
+  --surface2:  #1C2333;
+  --border:    #252D3D;
+  --border2:   #2E3A50;
+  --text:      #E8EDF5;
+  --text2:     #8A97AD;
+  --text3:     #4D5B70;
+  --accent:    #3B82F6;
+  --accent2:   #60A5FA;
+  --green:     #22C55E;
+  --red:       #EF4444;
+  --amber:     #F59E0B;
+  --purple:    #A78BFA;
+  --teal:      #14B8A6;
+  --radius:    10px;
+  --radius-sm: 6px;
+  --shadow:    0 4px 24px rgba(0,0,0,0.4);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TOPNAV
+═══════════════════════════════════════════════════════════ */
+.nav {
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(11,15,26,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 0;
+  padding: 0 20px; height: 54px;
+}
+.nav-brand {
+  display: flex; align-items: center; gap: 10px;
+  margin-right: 28px; flex-shrink: 0;
+}
+.nav-logo {
+  width: 38px; height: 38px; flex-shrink: 0;
+  filter: drop-shadow(0 0 10px rgba(59,130,246,0.5));
+}
+.nav-name { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+.nav-tag  { font-size: 10px; color: var(--text2); letter-spacing: 0.08em; text-transform: uppercase; }
+
+.nav-tabs { display: flex; gap: 2px; flex: 1; overflow-x: auto; }
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tab {
+  padding: 6px 14px; border-radius: 6px; font-size: 13px;
+  font-weight: 500; cursor: pointer; border: none;
+  background: transparent; color: var(--text2);
+  white-space: nowrap;
+  transition: all 0.18s; font-family: 'DM Sans', sans-serif;
+}
+.nav-tab:hover:not(.active) { background: var(--surface2); color: var(--text); }
+.nav-tab.active { background: rgba(59,130,246,0.15); color: var(--accent2); }
+
+.nav-right {
+  display: flex; align-items: center; gap: 12px;
+  margin-left: auto; flex-shrink: 0;
+}
+.live-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 20px;
+  background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25);
+  font-size: 11px; color: var(--green); font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.live-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+.export-btn {
+  padding: 6px 14px; border-radius: 6px; font-size: 12px;
+  font-weight: 600; cursor: pointer; border: 1px solid var(--border2);
+  background: var(--surface2); color: var(--text);
+  transition: all 0.18s; font-family: 'DM Sans', sans-serif;
+}
+.export-btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+/* ═══════════════════════════════════════════════════════════
+   PAGES
+═══════════════════════════════════════════════════════════ */
+.page { display: none; padding: 24px 20px; max-width: 1400px; margin: 0 auto; }
+.page.active { display: block; animation: fadeIn 0.25s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* ═══════════════════════════════════════════════════════════
+   SECTION HEADER
+═══════════════════════════════════════════════════════════ */
+.section-hdr {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 20px; gap: 16px;
+}
+.section-title { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; }
+.section-sub { font-size: 13px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+.section-badge {
+  padding: 4px 10px; border-radius: 20px; font-size: 11px;
+  font-weight: 600; letter-spacing: 0.05em;
+  background: rgba(59,130,246,0.12); color: var(--accent2);
+  border: 1px solid rgba(59,130,246,0.25); flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CARDS & GRIDS
+═══════════════════════════════════════════════════════════ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+.card-title {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  margin-bottom: 14px; letter-spacing: -0.1px;
+}
+.card-sub { font-size: 12px; color: var(--text2); margin-top: -10px; margin-bottom: 14px; }
+
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 18px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+.grid-1 { margin-bottom: 18px; }
+
+@media(max-width:900px) {
+  .grid-4 { grid-template-columns: 1fr 1fr; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   METRIC CARDS
+═══════════════════════════════════════════════════════════ */
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px; position: relative; overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.metric-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+.metric-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--accent-line, linear-gradient(90deg, var(--accent), var(--purple)));
+}
+.metric-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; margin-bottom: 12px;
+  background: var(--icon-bg, rgba(59,130,246,0.12));
+}
+.metric-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+.metric-value { font-size: 28px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+.metric-delta { font-size: 12px; margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+.delta-up   { color: var(--green); }
+.delta-down { color: var(--red); }
+.delta-neu  { color: var(--text2); }
+
+/* TOOLTIP on metric cards */
+.metric-card[data-tip] { cursor: help; }
+.tip-icon { position: absolute; top: 12px; right: 12px; font-size: 11px; color: var(--text3); }
+
+/* ═══════════════════════════════════════════════════════════
+   TOOLTIP SYSTEM
+═══════════════════════════════════════════════════════════ */
+.tooltip-wrap { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.tooltip-wrap .tip-bubble {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  background: #1E2A3B; border: 1px solid var(--border2); border-radius: 8px;
+  padding: 10px 14px; font-size: 12px; color: var(--text); line-height: 1.5;
+  width: 240px; z-index: 999; pointer-events: none;
+  opacity: 0; transition: opacity 0.15s;
+  box-shadow: var(--shadow);
+}
+.tooltip-wrap:hover .tip-bubble { opacity: 1; }
+.tip-q {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 15px; height: 15px; border-radius: 50%;
+  background: var(--surface2); border: 1px solid var(--border2);
+  font-size: 9px; color: var(--text2); cursor: help; font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PIPELINE TABLE
+═══════════════════════════════════════════════════════════ */
+.table-wrap { overflow-x: auto; border-radius: var(--radius); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table thead tr {
+  background: var(--surface2); border-bottom: 1px solid var(--border2);
+}
+.data-table th {
+  padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 600;
+  color: var(--text2); text-transform: uppercase; letter-spacing: 0.07em;
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 11px 12px; border-bottom: 1px solid var(--border);
+  color: var(--text); vertical-align: middle;
+}
+.data-table tbody tr { transition: background 0.12s; cursor: pointer; }
+.data-table tbody tr:hover td { background: var(--surface2); }
+.data-table tbody tr:last-child td { border-bottom: none; }
+
+.prob-bar-wrap { width: 70px; height: 5px; background: var(--surface2); border-radius: 3px; display: inline-block; }
+.prob-bar { height: 5px; border-radius: 3px; transition: width 0.4s; }
+
+/* ═══════════════════════════════════════════════════════════
+   BADGES
+═══════════════════════════════════════════════════════════ */
+.badge {
+  display: inline-flex; align-items: center; padding: 3px 9px;
+  border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 0.03em;
+}
+.b-won   { background: rgba(34,197,94,0.12); color: #4ADE80; border: 1px solid rgba(34,197,94,0.2); }
+.b-lost  { background: rgba(239,68,68,0.12); color: #F87171; border: 1px solid rgba(239,68,68,0.2); }
+.b-nego  { background: rgba(59,130,246,0.12); color: #93C5FD; border: 1px solid rgba(59,130,246,0.2); }
+.b-prop  { background: rgba(245,158,11,0.12); color: #FCD34D; border: 1px solid rgba(245,158,11,0.2); }
+.b-qual  { background: rgba(167,139,250,0.12); color: #C4B5FD; border: 1px solid rgba(167,139,250,0.2); }
+.b-pros  { background: rgba(100,116,139,0.12); color: #94A3B8; border: 1px solid rgba(100,116,139,0.2); }
+.b-high  { background: rgba(239,68,68,0.12); color: #F87171; border: 1px solid rgba(239,68,68,0.2); }
+.b-med   { background: rgba(245,158,11,0.12); color: #FCD34D; border: 1px solid rgba(245,158,11,0.2); }
+.b-low   { background: rgba(34,197,94,0.12); color: #4ADE80; border: 1px solid rgba(34,197,94,0.2); }
+
+/* ═══════════════════════════════════════════════════════════
+   SHAP BARS
+═══════════════════════════════════════════════════════════ */
+.shap-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.shap-label { width: 170px; font-size: 12px; color: var(--text2); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.shap-bar-container { flex: 1; height: 16px; position: relative; display: flex; align-items: center; }
+.shap-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border2); }
+.shap-bar-pos { height: 12px; border-radius: 2px; background: var(--accent); position: absolute; left: 50%; }
+.shap-bar-neg { height: 12px; border-radius: 2px; background: var(--red); position: absolute; right: 50%; }
+.shap-val { width: 44px; font-size: 11px; font-family: 'JetBrains Mono', monospace; text-align: right; flex-shrink: 0; }
+
+/* ═══════════════════════════════════════════════════════════
+   DEAL DETAIL PANEL
+═══════════════════════════════════════════════════════════ */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 300; }
+.overlay.open { display: block; }
+.detail-panel {
+  position: fixed; top: 0; right: -440px; bottom: 0; width: 420px;
+  background: var(--surface); border-left: 1px solid var(--border);
+  z-index: 400; overflow-y: auto; padding: 24px;
+  transition: right 0.3s cubic-bezier(0.16,1,0.3,1);
+}
+.detail-panel.open { right: 0; }
+.panel-close {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+  cursor: pointer; color: var(--text2); font-size: 14px;
+  transition: all 0.15s;
+}
+.panel-close:hover { border-color: var(--border2); color: var(--text); }
+.panel-hdr { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+
+.gauge-wrap { display: flex; flex-direction: column; align-items: center; margin-bottom: 20px; }
+
+.field-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.field-row:last-child { border-bottom: none; }
+.field-key { color: var(--text2); }
+.field-val { font-weight: 600; }
+
+.rec-item { padding: 14px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px; }
+.rec-item.pri-critical { border-left: 3px solid var(--red); }
+.rec-item.pri-high     { border-left: 3px solid var(--amber); }
+.rec-item.pri-medium   { border-left: 3px solid var(--accent); }
+.rec-action  { font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+.rec-rationale { font-size: 12px; color: var(--text2); line-height: 1.5; }
+.rec-impact { font-size: 12px; color: var(--green); margin-top: 6px; font-weight: 600; }
+
+/* ═══════════════════════════════════════════════════════════
+   PREDICT PAGE
+═══════════════════════════════════════════════════════════ */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.form-field { display: flex; flex-direction: column; gap: 6px; }
+.form-field label { font-size: 12px; color: var(--text2); font-weight: 500; display: flex; align-items: center; gap: 5px; }
+.form-field select, .form-field input {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: 'DM Sans', sans-serif; font-size: 13px;
+  padding: 9px 12px; transition: border-color 0.15s; outline: none;
+  appearance: none; -webkit-appearance: none;
+}
+.form-field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A97AD' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+.form-field select:focus, .form-field input:focus { border-color: var(--accent); }
+
+.predict-btn {
+  width: 100%; padding: 12px; border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #3B82F6, #7C3AED);
+  color: #fff; border: none; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: opacity 0.15s; font-family: 'DM Sans', sans-serif;
+  letter-spacing: -0.2px;
+}
+.predict-btn:hover { opacity: 0.9; }
+
+.result-box {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 20px; margin-top: 16px;
+  display: none;
+}
+.result-prob { font-size: 48px; font-weight: 800; text-align: center; letter-spacing: -2px; line-height: 1; }
+.result-sub  { font-size: 13px; color: var(--text2); text-align: center; margin: 6px 0 16px; }
+.result-bar-track { height: 8px; background: var(--border); border-radius: 4px; margin-bottom: 12px; }
+.result-bar-fill  { height: 8px; border-radius: 4px; transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+
+/* ═══════════════════════════════════════════════════════════
+   TRAINING SIM
+═══════════════════════════════════════════════════════════ */
+.train-progress {
+  background: var(--surface2); border-radius: var(--radius-sm);
+  overflow: hidden; height: 8px; margin-bottom: 6px;
+}
+.train-bar { height: 8px; background: linear-gradient(90deg, var(--accent), var(--purple)); width: 0%; transition: width 0.1s linear; }
+.train-log {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  color: var(--green); background: #050810; border-radius: var(--radius-sm);
+  padding: 12px; height: 160px; overflow-y: auto; border: 1px solid var(--border);
+}
+.train-log .log-line { line-height: 1.7; }
+.train-log .log-warn { color: var(--amber); }
+.train-log .log-success { color: var(--green); }
+.train-log .log-info { color: var(--accent2); }
+.train-btn {
+  padding: 10px 22px; border-radius: var(--radius-sm); font-size: 13px;
+  font-weight: 700; cursor: pointer; border: none;
+  background: rgba(34,197,94,0.15); color: var(--green);
+  border: 1px solid rgba(34,197,94,0.3);
+  transition: all 0.15s; font-family: 'DM Sans', sans-serif;
+}
+.train-btn:hover { background: rgba(34,197,94,0.25); }
+.train-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ═══════════════════════════════════════════════════════════
+   ARCH LAYERS
+═══════════════════════════════════════════════════════════ */
+.arch-layer {
+  padding: 14px 16px; border-radius: var(--radius-sm);
+  margin-bottom: 10px; border: 1px solid var(--border);
+  background: var(--surface2);
+  display: flex; align-items: flex-start; gap: 14px;
+}
+.arch-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3);
+  color: var(--accent2); font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.arch-layer-title { font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+.arch-layer-desc  { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 8px; }
+.arch-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.arch-chip {
+  font-size: 10px; padding: 3px 9px; border-radius: 20px;
+  border: 1px solid var(--border2); color: var(--text2);
+  background: var(--surface);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DRIFT INDICATORS
+═══════════════════════════════════════════════════════════ */
+.drift-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  margin-bottom: 8px; font-size: 12px; border: 1px solid;
+}
+.drift-ok   { background: rgba(34,197,94,0.06); border-color: rgba(34,197,94,0.2); color: #4ADE80; }
+.drift-warn { background: rgba(245,158,11,0.06); border-color: rgba(245,158,11,0.2); color: #FCD34D; }
+.drift-icon { font-size: 13px; flex-shrink: 0; }
+.drift-txt  { color: var(--text2); }
+.drift-txt strong { color: var(--text); }
+
+/* ═══════════════════════════════════════════════════════════
+   TIMELINE
+═══════════════════════════════════════════════════════════ */
+.timeline { padding-left: 14px; }
+.tl-item {
+  position: relative; padding: 0 0 18px 20px;
+  border-left: 1px solid var(--border2); font-size: 13px;
+}
+.tl-item:last-child { border-left-color: transparent; padding-bottom: 0; }
+.tl-dot {
+  position: absolute; left: -5px; top: 3px;
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 2px solid var(--surface);
+}
+.tl-date { font-size: 11px; color: var(--text2); margin-bottom: 2px; font-family: 'JetBrains Mono', monospace; }
+.tl-desc { color: var(--text); line-height: 1.5; }
+
+/* ═══════════════════════════════════════════════════════════
+   EXPLAINER BOXES
+═══════════════════════════════════════════════════════════ */
+.explain-box {
+  background: rgba(59,130,246,0.06); border: 1px solid rgba(59,130,246,0.2);
+  border-radius: var(--radius-sm); padding: 12px 14px;
+  font-size: 12px; color: var(--text2); line-height: 1.6; margin-bottom: 14px;
+}
+.explain-box strong { color: var(--accent2); }
+
+/* ═══════════════════════════════════════════════════════════
+   MODEL ROWS
+═══════════════════════════════════════════════════════════ */
+.model-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.model-row:last-child { border-bottom: none; }
+.model-name { font-size: 13px; font-weight: 600; }
+.model-acc  { font-size: 13px; }
+.acc-track  { width: 100px; height: 6px; background: var(--surface2); border-radius: 3px; display: inline-block; }
+.acc-fill   { height: 6px; border-radius: 3px; background: var(--accent); display: block; }
+.acc-fill.best { background: var(--green); }
+
+/* ═══════════════════════════════════════════════════════════
+   CHART OVERRIDES
+═══════════════════════════════════════════════════════════ */
+canvas { display: block; }
+
+/* ═══════════════════════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════════════════════════ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ═══════════════════════════════════════════════════════════
+   UTILITY
+═══════════════════════════════════════════════════════════ */
+.mono { font-family: 'JetBrains Mono', monospace; }
+.mt8  { margin-top: 8px; }
+.mt14 { margin-top: 14px; }
+.mt20 { margin-top: 20px; }
+.mb8  { margin-bottom: 8px; }
+.gap8 { gap: 8px; }
+.flex { display: flex; align-items: center; }
+.between { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════ NAV ════════════════════ -->
+<nav class="nav">
+  <div class="nav-brand">
+    <svg class="nav-logo" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="lg1" x1="0" y1="0" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#3B82F6"/>
+          <stop offset="100%" stop-color="#7C3AED"/>
+        </linearGradient>
+        <linearGradient id="lg2" x1="38" y1="0" x2="0" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#60A5FA"/>
+          <stop offset="100%" stop-color="#A78BFA"/>
+        </linearGradient>
+      </defs>
+      <!-- rounded square bg -->
+      <rect width="38" height="38" rx="9" fill="url(#lg1)"/>
+      <!-- N letter -->
+      <path d="M8 27V11l14 16V11" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- X accent dot cluster -->
+      <circle cx="29" cy="12" r="2.2" fill="white" opacity="0.9"/>
+      <circle cx="29" cy="19" r="1.5" fill="white" opacity="0.6"/>
+      <circle cx="29" cy="25" r="2.2" fill="white" opacity="0.9"/>
+      <line x1="26" y1="12" x2="32" y2="25" stroke="white" stroke-width="1.4" stroke-linecap="round" opacity="0.5"/>
+      <line x1="32" y1="12" x2="26" y2="25" stroke="white" stroke-width="1.4" stroke-linecap="round" opacity="0.5"/>
+    </svg>
+    <div>
+      <div class="nav-name">NEXUS AI</div>
+      <div class="nav-tag">CRM Sales Intelligence</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard',this)">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('pipeline',this)">Pipeline</button>
+    <button class="nav-tab" onclick="showPage('predict',this)">Predict Deal</button>
+    <button class="nav-tab" onclick="showPage('explain',this)">Explainability</button>
+    <button class="nav-tab" onclick="showPage('agent',this)">AI Agent</button>
+    <button class="nav-tab" onclick="showPage('train',this)">Model Training</button>
+  </div>
+  <div class="nav-right">
+    <div class="live-pill"><div class="live-dot"></div>Model v3.2 Live</div>
+    <button class="export-btn" onclick="downloadCSV()">Export CSV</button>
+  </div>
+</nav>
+
+<!-- ════════════════════ PAGE: DASHBOARD ════════════════════ -->
+<div class="page active" id="page-dashboard">
+  <div class="section-hdr">
+    <div>
+      <div class="section-title">Performance Dashboard</div>
+      <div class="section-sub">Real-time overview of the AI model's accuracy, forecasting power, and business impact across all active deals.</div>
+    </div>
+    <span class="section-badge">LIVE METRICS</span>
+  </div>
+
+  <div class="grid-4">
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#3B82F6,#60A5FA)">
+      <div class="flex between">
+        <div class="metric-label">
+          <span class="tooltip-wrap">Model Accuracy
+            <span class="tip-q">?</span>
+            <span class="tip-bubble">How often the model correctly predicts whether a deal will be won or lost. 87.3% means out of 100 deals, ~87 are predicted correctly.</span>
+          </span>
+        </div>
+        <div class="tip-icon">ℹ</div>
+      </div>
+      <div class="metric-value" style="color:#60A5FA">87.3%</div>
+      <div class="metric-delta delta-up">↑ +7.9% vs Logistic Regression baseline</div>
+    </div>
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#A78BFA,#7C3AED)">
+      <div class="metric-label">
+        <span class="tooltip-wrap">AUC-ROC Score
+          <span class="tip-q">?</span>
+          <span class="tip-bubble">Area Under the ROC Curve. Ranges 0–1. 0.92 = the model has a 92% chance of ranking a Won deal above a Lost deal. Anything above 0.9 is considered excellent.</span>
+        </span>
+      </div>
+      <div class="metric-value" style="color:#A78BFA">0.92</div>
+      <div class="metric-delta delta-up">↑ Excellent discriminability</div>
+    </div>
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#14B8A6,#06B6D4)">
+      <div class="metric-label">
+        <span class="tooltip-wrap">Cycle Forecast MAE
+          <span class="tip-q">?</span>
+          <span class="tip-bubble">Mean Absolute Error — how many days off the LSTM model is on average when predicting how long a deal will take to close. Lower = better. 4.2 days is 18% better than the previous model.</span>
+        </span>
+      </div>
+      <div class="metric-value" style="color:#14B8A6">4.2d</div>
+      <div class="metric-delta delta-up">↑ 18% better than baseline</div>
+    </div>
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#22C55E,#4ADE80)">
+      <div class="metric-label">
+        <span class="tooltip-wrap">Rec. Adoption Rate
+          <span class="tip-q">?</span>
+          <span class="tip-bubble">% of AI-generated recommendations that sales reps acted on. 64% adoption with a +15 percentage point win rate improvement when reps follow the AI suggestions.</span>
+        </span>
+      </div>
+      <div class="metric-value" style="color:#22C55E">64%</div>
+      <div class="metric-delta delta-up">↑ +15pp win rate when adopted</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Model Comparison — Accuracy & AUC-ROC</div>
+      <div class="explain-box">Three models were trained on the same dataset. XGBoost (the proposed model) outperforms both baselines. Blue bars = Accuracy. Gray bars = AUC-ROC.</div>
+      <div style="height:200px"><canvas id="modelCompareChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sales Cycle Forecast — Actual vs LSTM Predicted</div>
+      <div class="explain-box">The LSTM neural network forecasts how long each deal will take. Blue = real outcomes. Green dashed = what the model predicted. Closer lines = better accuracy.</div>
+      <div style="height:200px"><canvas id="cycleChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Win Rate by Deal Stage</div>
+      <div class="explain-box">Deals in later stages (Negotiation) are far more likely to close. The model uses stage as its strongest predictor — confirmed by SHAP analysis.</div>
+      <div style="height:180px"><canvas id="stageChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Pipeline Distribution by Stage</div>
+      <div class="explain-box">Where current deals sit across the funnel. Prospecting & Qualification contain most volume but lowest win rates — the AI prioritises these for intervention.</div>
+      <div style="height:180px"><canvas id="pipelineDistChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ PAGE: PIPELINE ════════════════════ -->
+<div class="page" id="page-pipeline">
+  <div class="section-hdr">
+    <div>
+      <div class="section-title">Active Deal Pipeline</div>
+      <div class="section-sub">All 312 deals monitored in real-time. Click any row to see AI-generated SHAP explanation and recommended next action.</div>
+    </div>
+    <span class="section-badge">312 DEALS LIVE</span>
+  </div>
+
+  <div class="grid-4">
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#3B82F6,#60A5FA)">
+      <div class="metric-label">Active Deals</div>
+      <div class="metric-value" style="color:#60A5FA">312</div>
+      <div class="metric-delta delta-neu">Monitored in real-time</div>
+    </div>
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#EF4444,#F87171)">
+      <div class="metric-label">At Risk (&lt;40% prob)</div>
+      <div class="metric-value" style="color:#F87171">47</div>
+      <div class="metric-delta delta-down">↓ Requires intervention</div>
+    </div>
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#F59E0B,#FCD34D)">
+      <div class="metric-label">Stalled (&gt;14 days)</div>
+      <div class="metric-value" style="color:#FCD34D">23</div>
+      <div class="metric-delta delta-down">↓ No stage progression</div>
+    </div>
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#22C55E,#4ADE80)">
+      <div class="metric-label">Pipeline Value</div>
+      <div class="metric-value" style="color:#4ADE80">$4.2M</div>
+      <div class="metric-delta delta-up">↑ +12% MoM</div>
+    </div>
+  </div>
+
+  <div class="card grid-1">
+    <div class="flex between mb8">
+      <div class="card-title" style="margin-bottom:0">Live Deal Table — click any row for AI insights</div>
+      <span style="font-size:12px;color:var(--text2)">8 sample deals shown · <span style="color:var(--accent2)">AI scored</span></span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="pipelineTable"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ PAGE: PREDICT ════════════════════ -->
+<div class="page" id="page-predict">
+  <div class="section-hdr">
+    <div>
+      <div class="section-title">Deal Win Probability Predictor</div>
+      <div class="section-sub">Enter any deal's attributes below. The XGBoost + LSTM model scores it instantly and shows which factors drive the prediction via SHAP values.</div>
+    </div>
+    <span class="section-badge">XGBoost + LSTM</span>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Deal Attributes</div>
+      <div class="explain-box">Fill in the fields below based on your real deal. Every field maps directly to a feature the model was trained on.</div>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label>Sales Agent Win Rate <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">The historical win rate of the agent handling this deal. High = above 70%. This is the 2nd most important feature in the model.</span></span></label>
+          <select id="p-agent"><option value="high">High (&gt;70%)</option><option value="med" selected>Medium (40–70%)</option><option value="low">Low (&lt;40%)</option></select>
+        </div>
+        <div class="form-field">
+          <label>Deal Stage <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">The current CRM stage. This is the #1 most predictive feature — Negotiation deals win 72% of the time vs 18% for Prospecting.</span></span></label>
+          <select id="p-stage"><option>Prospecting</option><option>Qualification</option><option>Proposal</option><option value="Negotiation" selected>Negotiation</option></select>
+        </div>
+        <div class="form-field">
+          <label>Account Segment <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">Enterprise accounts have larger budgets and dedicated procurement. They close at higher rates but take longer.</span></span></label>
+          <select id="p-account"><option>SMB</option><option selected>Mid-Market</option><option>Enterprise</option></select>
+        </div>
+        <div class="form-field">
+          <label>Product Complexity <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">Complex/Custom products require more technical validation cycles, increasing deal duration and reducing win probability.</span></span></label>
+          <select id="p-product"><option>Simple/Standard</option><option selected>Moderate</option><option>Complex/Custom</option></select>
+        </div>
+        <div class="form-field">
+          <label>Days in Current Stage <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">The longer a deal sits in one stage, the more likely it is to stall. &gt;14 days triggers an AI alert. &gt;20 days = significant negative SHAP impact.</span></span></label>
+          <input type="number" id="p-days" value="8" min="0" max="90">
+        </div>
+        <div class="form-field">
+          <label>Deal Value ($K) <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">Higher-value deals often involve more decision-makers and longer scrutiny cycles, but they also justify more executive attention.</span></span></label>
+          <input type="number" id="p-value" value="120" min="1" max="2000">
+        </div>
+        <div class="form-field">
+          <label>Executive Sponsor <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">Having a confirmed executive sponsor on the customer side is strongly correlated with deal closure. Absent sponsors are a top risk signal.</span></span></label>
+          <select id="p-exec"><option>Yes — engaged</option><option>No sponsor yet</option><option selected>Identified, not engaged</option></select>
+        </div>
+        <div class="form-field">
+          <label>Competing Vendor <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">Competitive pressure significantly reduces win probability. 2+ competitors = −12% impact in the model (negative SHAP value).</span></span></label>
+          <select id="p-compete"><option selected>No competition</option><option>1 competitor</option><option>2+ competitors</option></select>
+        </div>
+      </div>
+
+      <button class="predict-btn" onclick="runPrediction()">⚡ Run XGBoost + LSTM Prediction</button>
+
+      <div class="result-box" id="predictResult">
+        <div class="result-prob" id="predWinProb">—</div>
+        <div class="result-sub">Win Probability · Predicted close in <strong id="predDays">—</strong> days</div>
+        <div class="result-bar-track"><div class="result-bar-fill" id="predBar"></div></div>
+        <div style="text-align:center;margin-bottom:14px"><span class="badge" id="predRisk"></span></div>
+        <div class="card-title">SHAP Feature Contributions</div>
+        <div class="explain-box" style="margin-bottom:10px">Blue bars push the prediction <strong>higher (towards Win)</strong>. Red bars push it <strong>lower (towards Loss)</strong>. The longer the bar, the stronger the influence.</div>
+        <div id="predShap"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Confidence Distribution</div>
+      <div class="explain-box">Shows how confident the model is across all 1,320 test deals. The curve peaking at higher probabilities means the model is well-calibrated — it rarely gives a 90% score to deals that end up lost.</div>
+      <div style="height:180px"><canvas id="confChart"></canvas></div>
+
+      <div class="card-title mt20">Model Performance Comparison</div>
+      <div class="explain-box">XGBoost (our chosen model) outperforms both alternatives. The green bar = better.</div>
+      <div class="model-row">
+        <div><div class="model-name">XGBoost <span class="badge b-low" style="font-size:9px;margin-left:4px">CHOSEN</span></div></div>
+        <div class="flex gap8"><span class="acc-track"><span class="acc-fill best" style="width:87.3%"></span></span><span class="model-acc" style="color:var(--green)">87.3%</span></div>
+      </div>
+      <div class="model-row">
+        <div class="model-name">Random Forest</div>
+        <div class="flex gap8"><span class="acc-track"><span class="acc-fill" style="width:84.1%"></span></span><span class="model-acc" style="color:var(--text2)">84.1%</span></div>
+      </div>
+      <div class="model-row">
+        <div class="model-name">Logistic Regression</div>
+        <div class="flex gap8"><span class="acc-track"><span class="acc-fill" style="width:79.4%"></span></span><span class="model-acc" style="color:var(--text2)">79.4%</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ PAGE: EXPLAINABILITY ════════════════════ -->
+<div class="page" id="page-explain">
+  <div class="section-hdr">
+    <div>
+      <div class="section-title">Model Explainability — SHAP Analysis</div>
+      <div class="section-sub">SHAP (SHapley Additive exPlanations) reveals exactly why the model made each prediction. Every bar is a real mathematical attribution — not a guess.</div>
+    </div>
+    <span class="section-badge">SHAP · XAI</span>
+  </div>
+
+  <div class="explain-box" style="margin-bottom:18px">
+    <strong>What is SHAP?</strong> SHAP comes from game theory. It asks: "How much does each feature contribute to moving the prediction away from the average?" A positive SHAP value means the feature pushed the score toward <em>Win</em>. Negative = toward <em>Loss</em>. The values sum to the difference between the model's prediction and the baseline (52%).
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Global Feature Importance — Mean |SHAP| Across All Deals</div>
+      <div class="card-sub">Longer bar = feature matters more to the model overall. Deal stage is #1.</div>
+      <div style="height:240px"><canvas id="shapGlobalChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">SHAP Waterfall — Deal #7243 Nexus Corp ($120K)</div>
+      <div class="card-sub">Base probability 52% → Predicted 58%. Each bar shows why.</div>
+      <div style="padding:10px 12px;background:var(--surface2);border-radius:6px;font-size:12px;color:var(--text2);margin-bottom:12px">
+        Start: <strong style="color:var(--text)">52%</strong> (average deal) → Final: <strong style="color:var(--accent2)">58%</strong> (moderate risk)
+      </div>
+      <div id="shapWaterfall"></div>
+    </div>
+  </div>
+
+  <div class="card grid-1">
+    <div class="card-title">SHAP Summary — Positive vs Negative Feature Effects Across All 1,320 Test Deals</div>
+    <div class="card-sub">Blue = pushes toward Win. Orange = pushes toward Loss. Stacked by feature.</div>
+    <div style="height:180px"><canvas id="shapSummaryChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ════════════════════ PAGE: AGENT ════════════════════ -->
+<div class="page" id="page-agent">
+  <div class="section-hdr">
+    <div>
+      <div class="section-title">AI Agentic Recommendation Engine</div>
+      <div class="section-sub">The AI agent monitors every deal 24/7 and fires specific, ranked recommendations to sales reps when it detects risk, stall, or acceleration opportunity.</div>
+    </div>
+    <span class="section-badge">AUTONOMOUS · 312 DEALS</span>
+  </div>
+
+  <div class="explain-box" style="margin-bottom:18px">
+    <strong>How the agent works:</strong> Every deal is scored by XGBoost every 4 hours. If the score crosses one of three thresholds (risk &lt;40%, stall &gt;14 days, or cycle &gt;expected+2σ), the agent generates a prioritised next-best-action and delivers it to the sales rep's CRM dashboard. No human trigger needed.
+  </div>
+
+  <div class="grid-4">
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#3B82F6,#60A5FA)">
+      <div class="metric-label">Recommendations Generated</div>
+      <div class="metric-value" style="color:#60A5FA">1,840</div>
+      <div class="metric-delta delta-neu">Over 90-day pilot</div>
+    </div>
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#A78BFA,#7C3AED)">
+      <div class="metric-label">Adoption Rate</div>
+      <div class="metric-value" style="color:#A78BFA">64%</div>
+      <div class="metric-delta delta-up">↑ 25 sales reps</div>
+    </div>
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#22C55E,#4ADE80)">
+      <div class="metric-label">Win Rate Lift (Adopted)</div>
+      <div class="metric-value" style="color:#4ADE80">+15pp</div>
+      <div class="metric-delta delta-up">↑ 72% vs 57% control</div>
+    </div>
+    <div class="metric-card" style="--accent-line:linear-gradient(90deg,#14B8A6,#06B6D4)">
+      <div class="metric-label">Cycle Reduction</div>
+      <div class="metric-value" style="color:#14B8A6">−6.2d</div>
+      <div class="metric-delta delta-up">↑ vs control group</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Active Agent Recommendations — Top Priority Deals</div>
+      <div id="agentRecs"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Decision Logic — Three Escalation Triggers</div>
+      <div style="margin-bottom:14px">
+        <div class="arch-layer" style="border-left:3px solid var(--red)">
+          <div class="arch-num" style="background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.3);color:#F87171">1</div>
+          <div>
+            <div class="arch-layer-title" style="color:#F87171">Risk Mitigation — Win Prob &lt; 40%</div>
+            <div class="arch-layer-desc">Model detects deal falling below viability threshold. Agent triggers executive escalation path.</div>
+            <div class="arch-chips"><span class="arch-chip">Schedule exec sponsor</span><span class="arch-chip">Competitive review</span><span class="arch-chip">Validate budget</span></div>
+          </div>
+        </div>
+        <div class="arch-layer" style="border-left:3px solid var(--amber)">
+          <div class="arch-num" style="background:rgba(245,158,11,0.12);border-color:rgba(245,158,11,0.3);color:#FCD34D">2</div>
+          <div>
+            <div class="arch-layer-title" style="color:#FCD34D">Cycle Acceleration — Days &gt; Expected+2σ</div>
+            <div class="arch-layer-desc">LSTM predicts deal is running significantly over expected duration. Commercial levers activated.</div>
+            <div class="arch-chips"><span class="arch-chip">Pricing incentive</span><span class="arch-chip">Expedited procurement</span><span class="arch-chip">VP escalation</span></div>
+          </div>
+        </div>
+        <div class="arch-layer" style="border-left:3px solid var(--accent)">
+          <div class="arch-num">3</div>
+          <div>
+            <div class="arch-layer-title" style="color:var(--accent2)">Engagement Revival — Stalled &gt; 14 Days</div>
+            <div class="arch-layer-desc">No stage progression detected. Agent deploys content and relationship touchpoints to re-engage.</div>
+            <div class="arch-chips"><span class="arch-chip">Thought leadership</span><span class="arch-chip">Technical POC</span><span class="arch-chip">Site visit</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card-title">Agent Impact — Adopted vs Control Group</div>
+      <div style="height:150px"><canvas id="agentImpactChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ PAGE: TRAIN ════════════════════ -->
+<div class="page" id="page-train">
+  <div class="section-hdr">
+    <div>
+      <div class="section-title">Model Training Simulator</div>
+      <div class="section-sub">Watch the XGBoost classifier and LSTM model train in real-time. Configure hyperparameters, run training, and observe accuracy improve epoch by epoch.</div>
+    </div>
+    <span class="section-badge">LIVE SIM</span>
+  </div>
+
+  <div class="explain-box" style="margin-bottom:18px">
+    <strong>What "training" means:</strong> The model reads 8,800 historical deals (each with 8 features + a Won/Lost label). It tries to learn patterns — like "Negotiation stage + high agent win rate = likely win". It adjusts its internal parameters (called weights) thousands of times until predictions match the training labels as closely as possible. Then we test it on 1,320 unseen deals to measure real-world accuracy.
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Hyperparameter Configuration</div>
+      <div class="form-grid" style="margin-bottom:14px">
+        <div class="form-field">
+          <label>Model Type <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">XGBoost builds many decision trees and combines them. Random Forest also uses trees but trains them independently. Logistic Regression is the simplest — a linear probability formula.</span></span></label>
+          <select id="t-model"><option value="xgb" selected>XGBoost</option><option value="rf">Random Forest</option><option value="lr">Logistic Regression</option></select>
+        </div>
+        <div class="form-field">
+          <label>Number of Trees <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">More trees = better accuracy but slower training. XGBoost uses n_estimators trees, each one correcting the errors of the previous. 200 is a strong default.</span></span></label>
+          <select id="t-trees"><option>50</option><option>100</option><option value="200" selected>200</option><option>500</option></select>
+        </div>
+        <div class="form-field">
+          <label>Learning Rate <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">How aggressively the model updates its weights each step. Too high = overshoots. Too low = slow learning. 0.1 is usually optimal for XGBoost.</span></span></label>
+          <select id="t-lr"><option>0.01</option><option value="0.1" selected>0.1</option><option>0.3</option></select>
+        </div>
+        <div class="form-field">
+          <label>Max Tree Depth <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">How many decision splits each tree can make. Deeper trees learn more complex patterns but risk overfitting (memorizing training data instead of generalizing).</span></span></label>
+          <select id="t-depth"><option>3</option><option value="5" selected>5</option><option>8</option></select>
+        </div>
+        <div class="form-field">
+          <label>Train/Val/Test Split <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">How we divide the 8,800 deals. 70% trains the model. 15% validates during training. 15% is kept completely hidden until the final accuracy test.</span></span></label>
+          <select id="t-split"><option value="70" selected>70/15/15 (Standard)</option><option value="80">80/10/10 (More training)</option><option value="60">60/20/20 (More validation)</option></select>
+        </div>
+        <div class="form-field">
+          <label>Class Balancing <span class="tooltip-wrap"><span class="tip-q">?</span><span class="tip-bubble">If 70% of deals are Won, the model might just predict "Won" every time. SMOTE creates synthetic minority samples to balance the classes so the model learns both outcomes.</span></span></label>
+          <select id="t-balance"><option value="smote" selected>SMOTE (Recommended)</option><option value="weight">Class weights</option><option value="none">None</option></select>
+        </div>
+      </div>
+
+      <div class="flex gap8" style="margin-bottom:14px;flex-wrap:wrap">
+        <button class="train-btn" id="trainBtn" onclick="runTraining()">▶ Start Training</button>
+        <button class="train-btn" style="background:rgba(59,130,246,0.1);color:var(--accent2);border-color:rgba(59,130,246,0.3)" onclick="resetTraining()">↺ Reset</button>
+      </div>
+
+      <div style="margin-bottom:6px;font-size:12px;color:var(--text2);display:flex;justify-content:space-between">
+        <span>Training progress</span><span id="trainPct" class="mono">0%</span>
+      </div>
+      <div class="train-progress"><div class="train-bar" id="trainBar"></div></div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:10px" id="trainStatus">Waiting to start...</div>
+      <div class="train-log" id="trainLog"><div class="log-line" style="color:var(--text3)">// Training log will appear here...</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Live Accuracy Curve</div>
+      <div class="explain-box">Watch training accuracy (blue) and validation accuracy (green) climb as the model learns. If validation accuracy drops while training accuracy rises — that's overfitting.</div>
+      <div style="height:200px"><canvas id="liveTrainChart"></canvas></div>
+
+      <div class="card-title mt20">Final Results</div>
+      <div id="trainResults" style="display:none">
+        <div class="grid-2" style="margin-top:10px;gap:10px">
+          <div style="background:var(--surface2);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:11px;color:var(--text2);margin-bottom:4px">Test Accuracy</div>
+            <div style="font-size:28px;font-weight:800;color:var(--green)" id="finalAcc">—</div>
+          </div>
+          <div style="background:var(--surface2);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:11px;color:var(--text2);margin-bottom:4px">AUC-ROC</div>
+            <div style="font-size:28px;font-weight:800;color:var(--accent2)" id="finalAuc">—</div>
+          </div>
+          <div style="background:var(--surface2);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:11px;color:var(--text2);margin-bottom:4px">Precision</div>
+            <div style="font-size:28px;font-weight:800;color:var(--purple)" id="finalPrec">—</div>
+          </div>
+          <div style="background:var(--surface2);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:11px;color:var(--text2);margin-bottom:4px">Recall</div>
+            <div style="font-size:28px;font-weight:800;color:var(--amber)" id="finalRecall">—</div>
+          </div>
+        </div>
+        <div class="explain-box mt14" id="trainInterpret"></div>
+      </div>
+      <div id="trainResultsWaiting" style="color:var(--text3);font-size:13px;margin-top:20px">Results appear after training completes.</div>
+
+      <div class="card-title mt20">Dataset Overview</div>
+      <div class="field-row"><span class="field-key">Total opportunities</span><span class="field-val">8,800</span></div>
+      <div class="field-row"><span class="field-key">Features used</span><span class="field-val">8 (deal_stage, agent_win_rate, account_size…)</span></div>
+      <div class="field-row"><span class="field-key">Stratified sampling</span><span class="field-val">Yes — class balanced</span></div>
+      <div class="field-row"><span class="field-key">LSTM sequence length</span><span class="field-val">30 time steps</span></div>
+      <div class="field-row"><span class="field-key">Hyperparameter search</span><span class="field-val">200 iterations (randomized)</span></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Adaptive Retraining — Accuracy Over 6 Months</div>
+      <div class="explain-box">The model is automatically retrained when accuracy drops &gt;5% below baseline. Red dashes = minimum acceptable threshold (82.3%). Drops below it trigger automatic retraining.</div>
+      <div style="height:200px"><canvas id="learningChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Feature Distribution Drift — K-S Test Monitor</div>
+      <div class="explain-box"><strong>Why drift matters:</strong> If the real-world distribution of deals changes (e.g., more Enterprise accounts), the model trained on old data becomes less accurate. K-S test detects this statistically.</div>
+      <div id="driftRows"></div>
+      <div style="margin-top:12px;font-size:12px;color:var(--text2)">Retraining triggered when K-S stat &gt; 0.15 (p &lt; 0.05). Next cycle in <strong style="color:var(--text)">12 days</strong>.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ DEAL PANEL ════════════════════ -->
+<div class="overlay" id="overlay" onclick="closePanel()"></div>
+<div class="detail-panel" id="detailPanel">
+  <div class="panel-hdr">
+    <div>
+      <div style="font-size:15px;font-weight:700" id="panelDealName">Deal —</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:2px" id="panelDealSub">—</div>
+    </div>
+    <button class="panel-close" onclick="closePanel()">✕</button>
+  </div>
+
+  <div class="gauge-wrap">
+    <canvas id="gaugeCanvas" width="200" height="110"></canvas>
+    <div style="font-size:13px;color:var(--text2);margin-top:4px" id="gaugeLabelEl">Win probability</div>
+  </div>
+
+  <div style="margin-bottom:16px">
+    <div class="card-title">Deal Details</div>
+    <div id="panelFields"></div>
+  </div>
+  <div style="margin-bottom:16px">
+    <div class="card-title">SHAP Explanation — Why this score?</div>
+    <div class="explain-box" style="margin-bottom:10px">Each bar shows one feature's contribution to moving this deal's score away from the 52% average. <span style="color:var(--accent2)">Blue = helps win</span>. <span style="color:var(--red)">Red = hurts</span>.</div>
+    <div id="panelShap"></div>
+  </div>
+  <div>
+    <div class="card-title">AI Agent Recommendation</div>
+    <div id="panelRec"></div>
+  </div>
+</div>
+
+<!-- ════════════════════ JAVASCRIPT ════════════════════ -->
+<script>
+/* ─── DATA ─────────────────────────────────────────── */
+const deals = [
+  {id:'#7243',account:'Nexus Corp',product:'Enterprise Suite',agent:'Sarah Chen',stage:'Proposal',prob:58,value:120,days:18,risk:'medium',agentWR:'high'},
+  {id:'#7891',account:'Apex Systems',product:'Analytics Pro',agent:'Mike Torres',stage:'Negotiation',prob:78,value:85,days:6,risk:'low',agentWR:'high'},
+  {id:'#8102',account:'BlueRidge Inc',product:'Starter Pack',agent:'Priya Nair',stage:'Qualification',prob:34,value:22,days:21,risk:'high',agentWR:'low'},
+  {id:'#8244',account:'Summit Health',product:'Enterprise Suite',agent:'Sarah Chen',stage:'Negotiation',prob:71,value:200,days:9,risk:'low',agentWR:'high'},
+  {id:'#8301',account:'Orbit Media',product:'Analytics Pro',agent:'James Wu',stage:'Proposal',prob:45,value:55,days:14,risk:'medium',agentWR:'med'},
+  {id:'#8410',account:'Cascade Ltd',product:'Starter Pack',agent:'Priya Nair',stage:'Prospecting',prob:22,value:15,days:31,risk:'high',agentWR:'low'},
+  {id:'#8523',account:'Vertex AI Co',product:'Enterprise Suite',agent:'Mike Torres',stage:'Negotiation',prob:82,value:310,days:4,risk:'low',agentWR:'high'},
+  {id:'#8601',account:'Meridian Corp',product:'Analytics Pro',agent:'James Wu',stage:'Qualification',prob:61,value:40,days:11,risk:'medium',agentWR:'med'},
+];
+
+const stageClass={Prospecting:'b-pros',Qualification:'b-qual',Proposal:'b-prop',Negotiation:'b-nego','Closed-Won':'b-won','Closed-Lost':'b-lost'};
+const riskClass={low:'b-low',medium:'b-med',high:'b-high'};
+
+/* ─── CHART.JS DEFAULTS ──────────────────────────── */
+Chart.defaults.color='#8A97AD';
+Chart.defaults.borderColor='#252D3D';
+Chart.defaults.font.family='DM Sans';
+Chart.defaults.font.size=11;
+
+/* ─── NAV ────────────────────────────────────────── */
+function showPage(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  closePanel();
+}
+
+/* ─── PIPELINE TABLE ─────────────────────────────── */
+function buildPipelineTable(){
+  const t=document.getElementById('pipelineTable');
+  t.innerHTML=`<thead><tr>
+    <th>Deal ID</th><th>Account</th><th>Product</th><th>Agent</th><th>Stage</th>
+    <th>Win Prob</th><th>Value</th><th>Days in Stage</th><th>Risk</th>
+  </tr></thead>`;
+  const tb=document.createElement('tbody');
+  deals.forEach(d=>{
+    const tr=document.createElement('tr');
+    const barColor=d.prob>65?'#22C55E':d.prob>40?'#F59E0B':'#EF4444';
+    tr.innerHTML=`
+      <td><span style="color:#60A5FA;font-weight:600">${d.id}</span></td>
+      <td>${d.account}</td><td>${d.product}</td><td>${d.agent}</td>
+      <td><span class="badge ${stageClass[d.stage]}">${d.stage}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="prob-bar-wrap"><span class="prob-bar" style="width:${d.prob}%;background:${barColor}"></span></span>
+          <span class="mono" style="font-size:12px">${d.prob}%</span>
+        </div>
+      </td>
+      <td class="mono">$${d.value}K</td>
+      <td>${d.days}d ${d.days>14?'<span style="color:#F87171;font-size:10px">⚠ stalled</span>':''}</td>
+      <td><span class="badge ${riskClass[d.risk]}">${d.risk}</span></td>`;
+    tr.onclick=()=>openDealPanel(d);
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+}
+
+/* ─── DEAL PANEL ─────────────────────────────────── */
+function openDealPanel(d){
+  document.getElementById('detailPanel').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('panelDealName').textContent=d.id+' — '+d.account;
+  document.getElementById('panelDealSub').textContent=d.product+' · '+d.agent;
+  document.getElementById('gaugeLabelEl').textContent=d.prob+'% win probability';
+  drawGauge(d.prob);
+  const fields=[['Stage',d.stage],['Deal value','$'+d.value+'K'],['Days in stage',d.days+'d'],['Agent win rate',d.agentWR],['Risk level',d.risk],['Expected close','~'+(35-d.days+Math.round(Math.random()*5))+'d']];
+  document.getElementById('panelFields').innerHTML=fields.map(f=>`<div class="field-row"><span class="field-key">${f[0]}</span><span class="field-val">${f[1]}</span></div>`).join('');
+  const shapData=getShapForDeal(d);
+  document.getElementById('panelShap').innerHTML=shapData.map(s=>`
+    <div class="shap-row">
+      <div class="shap-label">${s.label}</div>
+      <div class="shap-bar-container">
+        <div class="shap-center"></div>
+        ${s.val>0?`<div class="shap-bar-pos" style="width:${Math.abs(s.val)*3}px"></div>`:`<div class="shap-bar-neg" style="width:${Math.abs(s.val)*3}px"></div>`}
+      </div>
+      <div class="shap-val" style="color:${s.val>0?'#60A5FA':'#F87171'}">${s.val>0?'+':''}${s.val}%</div>
+    </div>`).join('');
+  document.getElementById('panelRec').innerHTML=`<div class="rec-item pri-${d.risk==='high'?'critical':d.risk==='medium'?'high':'medium'}">
+    <div class="rec-action">${getRecAction(d)}</div>
+    <div class="rec-rationale">${getRecRationale(d)}</div>
+    <div class="rec-impact">${getRecImpact(d)}</div>
+  </div>`;
+}
+
+function closePanel(){
+  document.getElementById('detailPanel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+function getShapForDeal(d){
+  return [
+    {label:'deal_stage',val:d.stage==='Negotiation'?12:d.stage==='Proposal'?4:-8},
+    {label:'sales_agent_win_rate',val:d.agentWR==='high'?9:d.agentWR==='med'?2:-7},
+    {label:'account_size',val:d.value>150?8:d.value>50?3:-4},
+    {label:'days_in_current_stage',val:d.days>20?-11:d.days>14?-6:2},
+    {label:'exec_sponsor',val:d.risk==='low'?5:-5},
+    {label:'competing_vendor',val:d.risk==='high'?-7:-2},
+  ].sort((a,b)=>Math.abs(b.val)-Math.abs(a.val));
+}
+function getRecAction(d){
+  if(d.prob<40) return 'Schedule executive sponsor engagement session';
+  if(d.days>14) return 'Send thought leadership content & propose site visit';
+  return 'Propose technical validation workshop to accelerate closure';
+}
+function getRecRationale(d){
+  if(d.prob<40) return `Win probability at ${d.prob}% — budget authority and executive alignment not confirmed. Risk of loss is elevated.`;
+  if(d.days>14) return `Deal stalled ${d.days} days in ${d.stage}. Engagement frequency below optimal threshold.`;
+  return `Deal progressing well at ${d.prob}% probability. Technical proof points can accelerate final decision.`;
+}
+function getRecImpact(d){
+  return d.prob<40?'Similar interventions historically increased win rate by 18pp':d.days>14?'Engagement revival reduced average stall duration by 8.4 days':'Technical workshops historically increased win rate by 12pp';
+}
+
+/* ─── GAUGE ──────────────────────────────────────── */
+function drawGauge(pct){
+  const canvas=document.getElementById('gaugeCanvas');
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,200,110);
+  const cx=100,cy=100,r=80;
+  ctx.beginPath(); ctx.arc(cx,cy,r,Math.PI,0,false);
+  ctx.strokeStyle='#1C2333'; ctx.lineWidth=16; ctx.stroke();
+  const angle=Math.PI+(pct/100)*Math.PI;
+  const color=pct>65?'#22C55E':pct>40?'#F59E0B':'#EF4444';
+  ctx.beginPath(); ctx.arc(cx,cy,r,Math.PI,angle,false);
+  ctx.strokeStyle=color; ctx.lineWidth=16; ctx.lineCap='round'; ctx.stroke();
+  ctx.fillStyle='#E8EDF5'; ctx.font='700 24px DM Sans';
+  ctx.textAlign='center'; ctx.fillText(pct+'%',cx,cy-14);
+  ctx.fillStyle='#8A97AD'; ctx.font='500 12px DM Sans';
+  ctx.fillText(pct>65?'HIGH CONFIDENCE':pct>40?'MODERATE RISK':'HIGH RISK',cx,cy+8);
+}
+
+/* ─── PREDICT ─────────────────────────────────────── */
+function runPrediction(){
+  const stage=document.getElementById('p-stage').value;
+  const agent=document.getElementById('p-agent').value;
+  const account=document.getElementById('p-account').value;
+  const product=document.getElementById('p-product').value;
+  const days=parseInt(document.getElementById('p-days').value);
+  const exec=document.getElementById('p-exec').value;
+  const compete=document.getElementById('p-compete').value;
+  let prob=52;
+  if(stage==='Negotiation') prob+=15; else if(stage==='Proposal') prob+=5; else if(stage==='Qualification') prob-=8; else if(stage==='Prospecting') prob-=18;
+  if(agent==='high') prob+=10; else if(agent==='low') prob-=12;
+  if(account==='Enterprise') prob+=8; else if(account==='SMB') prob-=5;
+  if(product==='Simple/Standard') prob+=6; else if(product==='Complex/Custom') prob-=8;
+  if(days>20) prob-=10; else if(days>14) prob-=5; else if(days<7) prob+=3;
+  if(exec==='Yes — engaged') prob+=8; else if(exec==='No sponsor yet') prob-=8;
+  if(compete==='2+ competitors') prob-=12; else if(compete==='1 competitor') prob-=6;
+  prob=Math.max(5,Math.min(96,prob));
+  const cycleDays=Math.round(35-(prob-52)*0.3+days*0.4);
+  const risk=prob<40?'high':prob<65?'medium':'low';
+  const color=prob>65?'#22C55E':prob>40?'#F59E0B':'#EF4444';
+  const res=document.getElementById('predictResult');
+  res.style.display='block';
+  const probEl=document.getElementById('predWinProb');
+  probEl.textContent=prob+'%'; probEl.style.color=color;
+  document.getElementById('predDays').textContent=cycleDays;
+  document.getElementById('predBar').style.width=prob+'%';
+  document.getElementById('predBar').style.background=color;
+  const rb=document.getElementById('predRisk');
+  rb.textContent=risk.toUpperCase()+' RISK';
+  rb.className='badge '+(risk==='high'?'b-high':risk==='medium'?'b-med':'b-low');
+  const shapItems=[
+    {label:'deal_stage',val:stage==='Negotiation'?15:stage==='Proposal'?5:-15},
+    {label:'agent_win_rate',val:agent==='high'?10:agent==='low'?-12:2},
+    {label:'account_segment',val:account==='Enterprise'?8:account==='SMB'?-5:2},
+    {label:'exec_sponsor',val:exec==='Yes — engaged'?8:exec==='No sponsor yet'?-8:-2},
+    {label:'competition',val:compete==='2+ competitors'?-12:compete==='1 competitor'?-6:3},
+    {label:'days_in_stage',val:days>20?-10:days>14?-5:3},
+  ].sort((a,b)=>Math.abs(b.val)-Math.abs(a.val));
+  document.getElementById('predShap').innerHTML=shapItems.map(s=>`
+    <div class="shap-row">
+      <div class="shap-label">${s.label}</div>
+      <div class="shap-bar-container">
+        <div class="shap-center"></div>
+        ${s.val>0?`<div class="shap-bar-pos" style="width:${Math.abs(s.val)*3}px"></div>`:`<div class="shap-bar-neg" style="width:${Math.abs(s.val)*3}px"></div>`}
+      </div>
+      <div class="shap-val" style="color:${s.val>0?'#60A5FA':'#F87171'}">${s.val>0?'+':''}${s.val}%</div>
+    </div>`).join('');
+}
+
+/* ─── TRAINING SIMULATOR ─────────────────────────── */
+let trainInterval=null;
+let liveTrainChartObj=null;
+const trainAccData=[]; const trainValData=[];
+
+function resetTraining(){
+  if(trainInterval) clearInterval(trainInterval);
+  trainAccData.length=0; trainValData.length=0;
+  document.getElementById('trainBar').style.width='0%';
+  document.getElementById('trainPct').textContent='0%';
+  document.getElementById('trainStatus').textContent='Waiting to start...';
+  document.getElementById('trainLog').innerHTML='<div class="log-line" style="color:var(--text3)">// Training log will appear here...</div>';
+  document.getElementById('trainResults').style.display='none';
+  document.getElementById('trainResultsWaiting').style.display='block';
+  document.getElementById('trainBtn').disabled=false;
+  if(liveTrainChartObj){ liveTrainChartObj.data.labels=[]; liveTrainChartObj.data.datasets[0].data=[]; liveTrainChartObj.data.datasets[1].data=[]; liveTrainChartObj.update(); }
+}
+
+function log(msg,cls=''){
+  const el=document.getElementById('trainLog');
+  el.innerHTML+=`<div class="log-line ${cls}">${msg}</div>`;
+  el.scrollTop=el.scrollHeight;
+}
+
+function runTraining(){
+  if(trainInterval) clearInterval(trainInterval);
+  trainAccData.length=0; trainValData.length=0;
+  document.getElementById('trainBtn').disabled=true;
+  document.getElementById('trainResults').style.display='none';
+  document.getElementById('trainResultsWaiting').style.display='block';
+  document.getElementById('trainLog').innerHTML='';
+  liveTrainChartObj.data.labels=[];
+  liveTrainChartObj.data.datasets[0].data=[];
+  liveTrainChartObj.data.datasets[1].data=[];
+  liveTrainChartObj.update();
+
+  const model=document.getElementById('t-model').value;
+  const trees=parseInt(document.getElementById('t-trees').value);
+  const lr=document.getElementById('t-lr').value;
+  const depth=document.getElementById('t-depth').value;
+  const balance=document.getElementById('t-balance').value;
+  const modelName=model==='xgb'?'XGBoost':model==='rf'?'Random Forest':'Logistic Regression';
+
+  log(`<span class="log-info">[NEXUS AI Training Engine v3.2]</span>`);
+  log(`<span class="log-info">Model: ${modelName} | Trees: ${trees} | LR: ${lr} | Depth: ${depth}</span>`);
+  log(`Loading 8,800 CRM deal records from PostgreSQL...`);
+
+  const baseAcc=model==='xgb'?87.3:model==='rf'?84.1:79.4;
+  const baseAuc=model==='xgb'?0.92:model==='rf'?0.89:0.84;
+  const steps=trees/10; let step=0;
+
+  setTimeout(()=>{
+    log(`Dataset loaded. Train: 6,160 | Val: 1,320 | Test: 1,320`);
+    if(balance==='smote') log(`Applying SMOTE oversampling — minority class balanced to 50/50...`, 'log-warn');
+    else if(balance==='weight') log(`Setting class_weight='balanced' in estimator...`, 'log-warn');
+    log(`Feature encoding complete. 8 features ready.`);
+    log(`Starting training...`,'log-info');
+    let elapsed=0;
+
+    trainInterval=setInterval(()=>{
+      step++;
+      elapsed+=Math.round(trees/steps*0.12*1000);
+      const pct=Math.round((step/steps)*100);
+      const noise=()=>(Math.random()-0.5)*1.8;
+      const trainAcc=Math.min(97,50+step*(baseAcc-50)/steps+noise()+step*0.2);
+      const valAcc=Math.min(baseAcc+1,50+step*(baseAcc-4-50)/steps+noise());
+      trainAccData.push(parseFloat(trainAcc.toFixed(1)));
+      trainValData.push(parseFloat(valAcc.toFixed(1)));
+
+      document.getElementById('trainBar').style.width=pct+'%';
+      document.getElementById('trainPct').textContent=pct+'%';
+      document.getElementById('trainStatus').textContent=`Training tree ${step*Math.round(trees/steps)}/${trees}...`;
+
+      const lbl='E'+(step*Math.round(trees/steps));
+      liveTrainChartObj.data.labels.push(lbl);
+      liveTrainChartObj.data.datasets[0].data.push(trainAcc.toFixed(1));
+      liveTrainChartObj.data.datasets[1].data.push(valAcc.toFixed(1));
+      liveTrainChartObj.update('none');
+
+      if(step%3===0 || step===steps){
+        log(`[Tree ${step*Math.round(trees/steps)}/${trees}] Train acc: ${trainAcc.toFixed(1)}% | Val acc: ${valAcc.toFixed(1)}% | ${(elapsed/1000).toFixed(1)}s`);
+      }
+
+      if(step>=steps){
+        clearInterval(trainInterval);
+        const finalAcc=(baseAcc+Math.random()*0.4-0.2).toFixed(1);
+        const finalAuc=(baseAuc+Math.random()*0.005-0.002).toFixed(3);
+        const prec=(finalAcc/100+0.01+Math.random()*0.005).toFixed(3);
+        const rec=((finalAcc/100)-0.01+Math.random()*0.005).toFixed(3);
+        log(`Training complete! ✓`, 'log-success');
+        log(`Running evaluation on 1,320 held-out test deals...`, 'log-info');
+        setTimeout(()=>{
+          log(`Test Accuracy : ${finalAcc}%`, 'log-success');
+          log(`AUC-ROC       : ${finalAuc}`, 'log-success');
+          log(`Precision     : ${prec}`, 'log-success');
+          log(`Recall        : ${rec}`, 'log-success');
+          log(`Model saved → nexus_ai_v3.2.pkl`, 'log-success');
+          log(`Deploying to FastAPI inference endpoint...`, 'log-info');
+          log(`✓ Live. Inference latency: 178ms`, 'log-success');
+          document.getElementById('finalAcc').textContent=finalAcc+'%';
+          document.getElementById('finalAuc').textContent=finalAuc;
+          document.getElementById('finalPrec').textContent=prec;
+          document.getElementById('finalRecall').textContent=rec;
+          const interp=model==='xgb'?`XGBoost achieved ${finalAcc}% accuracy — the best of the three models tested. Each of the ${trees} gradient-boosted trees corrected the errors of the previous one, resulting in a powerful ensemble. AUC-ROC of ${finalAuc} means the model ranks a Won deal above a Lost deal ${(finalAuc*100).toFixed(0)}% of the time — excellent discriminability.`
+            :model==='rf'?`Random Forest achieved ${finalAcc}% — solid but below XGBoost. The ${trees} trees were trained independently and their predictions averaged. This reduces overfitting but misses the sequential error-correction that makes XGBoost stronger on tabular data.`
+            :`Logistic Regression achieved ${finalAcc}% — the simplest model and the weakest. It assumes linear relationships between features and outcome, which misses complex interactions like deal_stage × agent_win_rate that tree models capture naturally.`;
+          document.getElementById('trainInterpret').innerHTML=interp;
+          document.getElementById('trainResults').style.display='block';
+          document.getElementById('trainResultsWaiting').style.display='none';
+          document.getElementById('trainStatus').textContent='Training complete ✓';
+          document.getElementById('trainBtn').disabled=false;
+        },600);
+      }
+    },120);
+  },400);
+}
+
+/* ─── AGENT RECS ─────────────────────────────────── */
+function buildAgentRecs(){
+  const recs=[
+    {deal:'#8410 Cascade Ltd',action:'Risk mitigation — executive sponsor required',rationale:'Win prob 22% · Stalled 31 days in Prospecting · Budget not confirmed',impact:'+18pp historical win rate',priority:'critical'},
+    {deal:'#8102 BlueRidge Inc',action:'Deal acceleration — propose pricing incentive',rationale:'Win prob 34% · 21 days in Qualification · No exec sponsor',impact:'+15pp historical win rate',priority:'critical'},
+    {deal:'#8301 Orbit Media',action:'Engagement revival — schedule stakeholder call',rationale:'Win prob 45% · 14 days in Proposal · Engagement below threshold',impact:'−8.4 days average stall duration',priority:'high'},
+    {deal:'#7243 Nexus Corp',action:'Executive intro — arrange C-level introduction',rationale:'Win prob 58% · Exec sponsorship gap identified by SHAP as −3% impact',impact:'+12pp historical win rate',priority:'medium'},
+  ];
+  document.getElementById('agentRecs').innerHTML=recs.map(r=>`
+    <div class="rec-item pri-${r.priority}">
+      <div style="font-size:10px;color:var(--text2);margin-bottom:4px;font-family:'JetBrains Mono',monospace">${r.deal}</div>
+      <div class="rec-action">${r.action}</div>
+      <div class="rec-rationale">${r.rationale}</div>
+      <div class="rec-impact">↑ ${r.impact}</div>
+    </div>`).join('');
+}
+
+/* ─── DRIFT ROWS ─────────────────────────────────── */
+function buildDriftRows(){
+  const rows=[
+    {feat:'deal_stage',ok:true,ks:'0.041',p:'0.82'},
+    {feat:'sales_agent_win_rate',ok:true,ks:'0.059',p:'0.61'},
+    {feat:'account_size_category',ok:false,ks:'0.112',p:'0.09'},
+    {feat:'product_complexity_score',ok:true,ks:'0.033',p:'0.91'},
+    {feat:'days_in_current_stage',ok:true,ks:'0.078',p:'0.44'},
+  ];
+  document.getElementById('driftRows').innerHTML=rows.map(r=>`
+    <div class="drift-row ${r.ok?'drift-ok':'drift-warn'}">
+      <span class="drift-icon">${r.ok?'✓':'⚠'}</span>
+      <span class="drift-txt"><strong>${r.feat}</strong> — ${r.ok?'stable':'mild drift'} (K-S: ${r.ks}, p=${r.p})</span>
+    </div>`).join('');
+}
+
+/* ─── SHAP WATERFALL ─────────────────────────────── */
+function buildShapWaterfall(){
+  const items=[
+    {label:'enterprise_account',val:8,dir:1},{label:'sales_agent_win_rate',val:6,dir:1},
+    {label:'stakeholder_engagement',val:4,dir:1},{label:'proposal_stage_duration',val:7,dir:-1},
+    {label:'competing_vendor',val:5,dir:-1},{label:'exec_sponsor_absent',val:3,dir:-1},
+  ];
+  document.getElementById('shapWaterfall').innerHTML=items.map(s=>`
+    <div class="shap-row">
+      <div class="shap-label">${s.label}</div>
+      <div class="shap-bar-container">
+        <div class="shap-center"></div>
+        ${s.dir>0?`<div class="shap-bar-pos" style="width:${s.val*5}px"></div>`:`<div class="shap-bar-neg" style="width:${s.val*5}px"></div>`}
+      </div>
+      <div class="shap-val" style="color:${s.dir>0?'#60A5FA':'#F87171'}">${s.dir>0?'+':'-'}${s.val}%</div>
+    </div>`).join('');
+}
+
+/* ─── CSV EXPORT ─────────────────────────────────── */
+function downloadCSV(){
+  const fields=['deal_id','account','product','sales_agent','agent_win_rate','deal_stage','win_probability','deal_value_k','days_in_stage','risk_level'];
+  const header=fields.join(',');
+  const rows=deals.map(d=>[d.id,d.account,d.product,d.agent,d.agentWR,d.stage,d.prob,d.value,d.days,d.risk].join(','));
+  const csv=[header,...rows].join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='nexus_ai_pipeline_export.csv';
+  a.click();
+}
+
+/* ─── CHARTS ─────────────────────────────────────── */
+function initCharts(){
+  // Model compare
+  new Chart(document.getElementById('modelCompareChart'),{
+    type:'bar',
+    data:{
+      labels:['Logistic\nRegression','Random\nForest','XGBoost\n(Chosen)'],
+      datasets:[
+        {label:'Accuracy',data:[79.4,84.1,87.3],backgroundColor:['#252D3D','#2E3A50','#3B82F6'],borderRadius:5},
+        {label:'AUC-ROC',data:[84,89,92],backgroundColor:['#1A2030','#222C40','#7C3AED'],borderRadius:5}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:70,max:100,ticks:{callback:v=>v+'%'},grid:{color:'#1C2333'}}}}
+  });
+
+  // Cycle chart
+  new Chart(document.getElementById('cycleChart'),{
+    type:'line',
+    data:{
+      labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+      datasets:[
+        {label:'Actual',data:[28,35,42,31,55,24,38,45,29,51,33,40],borderColor:'#3B82F6',backgroundColor:'rgba(59,130,246,0.05)',tension:0.4,pointRadius:3,fill:true},
+        {label:'LSTM predicted',data:[30,33,40,33,52,26,36,43,31,48,35,38],borderColor:'#22C55E',backgroundColor:'rgba(34,197,94,0.05)',tension:0.4,borderDash:[4,3],pointRadius:3,fill:true}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{title:{display:true,text:'Days'},grid:{color:'#1C2333'}},x:{grid:{color:'#1C2333'}}}}
+  });
+
+  // Stage chart
+  new Chart(document.getElementById('stageChart'),{
+    type:'bar',
+    data:{
+      labels:['Prospecting','Qualification','Proposal','Negotiation'],
+      datasets:[{label:'Win rate %',data:[18,32,54,72],backgroundColor:['#1C2333','#252D3D','#F59E0B','#22C55E'],borderRadius:5}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{max:100,ticks:{callback:v=>v+'%'},grid:{color:'#1C2333'}},x:{grid:{display:false}}}}
+  });
+
+  // Pipeline dist
+  new Chart(document.getElementById('pipelineDistChart'),{
+    type:'doughnut',
+    data:{
+      labels:['Prospecting','Qualification','Proposal','Negotiation'],
+      datasets:[{data:[28,35,22,15],backgroundColor:['#252D3D','#7C3AED','#F59E0B','#3B82F6'],borderWidth:0,hoverOffset:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},cutout:'62%'}
+  });
+
+  // Confidence chart
+  new Chart(document.getElementById('confChart'),{
+    type:'line',
+    data:{
+      labels:['0','10','20','30','40','50','60','70','80','90','100'],
+      datasets:[{data:[0.8,1.2,2.1,3.8,5.2,6.1,8.4,10.2,7.3,3.1,0.9],borderColor:'#3B82F6',backgroundColor:'rgba(59,130,246,0.1)',fill:true,tension:0.5,pointRadius:0}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'Predicted win probability (%)'},grid:{color:'#1C2333'}},y:{title:{display:true,text:'Density'},grid:{color:'#1C2333'}}}}
+  });
+
+  // SHAP global
+  new Chart(document.getElementById('shapGlobalChart'),{
+    type:'bar',
+    data:{
+      labels:['deal_stage','agent_win_rate','account_size','product_complexity','days_in_stage','engage_timing','deal_source','region'],
+      datasets:[{data:[0.18,0.14,0.11,0.09,0.08,0.06,0.03,0.02],backgroundColor:'#3B82F6',borderRadius:3}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{max:0.25,grid:{color:'#1C2333'}},y:{grid:{display:false}}}}
+  });
+
+  // SHAP summary
+  new Chart(document.getElementById('shapSummaryChart'),{
+    type:'bar',
+    data:{
+      labels:['deal_stage','agent_win_rate','account_size','product_complexity','days_in_stage','engage_timing'],
+      datasets:[
+        {label:'Positive impact',data:[0.18,0.14,0.11,0.09,0,0.06],backgroundColor:'#3B82F6',borderRadius:3},
+        {label:'Negative impact',data:[0,0,0,0,-0.08,0],backgroundColor:'#EF4444',borderRadius:3}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{stacked:true,grid:{color:'#1C2333'}},x:{stacked:true,grid:{display:false}}}}
+  });
+
+  // Agent impact
+  new Chart(document.getElementById('agentImpactChart'),{
+    type:'bar',
+    data:{
+      labels:['Win%\nAdopted','Win%\nControl','Cycle\nAdopted','Cycle\nControl'],
+      datasets:[{data:[72,57,28.8,35],backgroundColor:['#22C55E','#252D3D','#3B82F6','#252D3D'],borderRadius:4}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#1C2333'}},x:{grid:{display:false}}}}
+  });
+
+  // Learning chart
+  new Chart(document.getElementById('learningChart'),{
+    type:'line',
+    data:{
+      labels:['M1','M2','M3','M3+','M4','M5','M5+','M6'],
+      datasets:[
+        {label:'Accuracy',data:[87.3,86.1,84.1,86.8,87.0,85.2,86.5,87.2],borderColor:'#3B82F6',backgroundColor:'rgba(59,130,246,0.06)',tension:0.4,pointRadius:4,fill:true},
+        {label:'Min threshold',data:[82.3,82.3,82.3,82.3,82.3,82.3,82.3,82.3],borderColor:'#EF4444',borderDash:[4,3],pointRadius:0}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:80,max:90,ticks:{callback:v=>v+'%'},grid:{color:'#1C2333'}},x:{grid:{display:false}}}}
+  });
+
+  // Live training chart
+  liveTrainChartObj=new Chart(document.getElementById('liveTrainChart'),{
+    type:'line',
+    data:{
+      labels:[],
+      datasets:[
+        {label:'Train acc',data:[],borderColor:'#3B82F6',backgroundColor:'rgba(59,130,246,0.06)',tension:0.3,pointRadius:2,fill:true},
+        {label:'Val acc',data:[],borderColor:'#22C55E',backgroundColor:'rgba(34,197,94,0.04)',tension:0.3,pointRadius:2,fill:true,borderDash:[3,2]}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:12,usePointStyle:true,pointStyleWidth:8}}},scales:{y:{min:40,max:100,ticks:{callback:v=>v+'%'},grid:{color:'#1C2333'}},x:{grid:{display:false}}}}
+  });
+}
+
+/* ─── INIT ────────────────────────────────────────── */
+buildPipelineTable();
+buildAgentRecs();
+buildDriftRows();
+buildShapWaterfall();
+initCharts();
+</script>
+</body>
+</html>
